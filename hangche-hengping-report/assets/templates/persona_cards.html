@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用户画像 · 主观画像卡片</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .page { width: 1600px; min-height: 778px; padding: 42px 40px; background: linear-gradient(180deg, #F6F2FD 0%, #F1EBFB 100%); display: flex; gap: 28px; align-items: stretch; }
+
+  .card { flex: 1 1 0; min-width: 0; border-radius: 22px; padding: 34px 46px 40px; display: flex; flex-direction: column; }
+  .card.left { background: #ffffff; box-shadow: 0 2px 6px rgba(74, 54, 168, 0.06); }
+  .card.right { background: #F6F2FF; box-shadow: 0 2px 6px rgba(91, 59, 224, 0.08); }
+
+  .card-top { display: flex; align-items: center; justify-content: space-between; }
+  .card-header { font-size: 23px; font-weight: 700; color: #55546B; letter-spacing: 0.3px; }
+  .tag { font-size: 19px; font-weight: 600; padding: 5px 20px 6px; border-radius: 10px; letter-spacing: 0.5px; }
+  .card.left .tag { background: #ECEAF6; color: #6E6985; }
+  .card.right .tag { background: #E5DCFB; color: #5A3FD6; }
+
+  .persona-title { font-size: 68px; font-weight: 900; line-height: 1.22; letter-spacing: 1px; margin-top: 26px; }
+  .card.left .persona-title { color: #4B36A8; }
+  .card.right .persona-title { color: #5B3BE0; }
+
+  .para { font-size: 26px; line-height: 1.62; color: #3D3C50; margin-top: 24px; text-align: justify; }
+  .para + .para { margin-top: 20px; }
+  .highlight { font-size: 26px; font-weight: 800; line-height: 1.6; color: #3A2A99; margin-top: 22px; text-align: justify; }
+  .fit { font-size: 24px; line-height: 1.6; color: #3D3C50; margin-top: 20px; text-align: justify; }
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+<script>
+const DATA = /*__DATA__*/null;
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function cardHTML(c, side) {
+  return `<div class="card ${side}">
+    <div class="card-top">
+      <div class="card-header">${esc(c.header || "")}</div>
+      <div class="tag">${esc(c.tag || "")}</div>
+    </div>
+    <div class="persona-title">${esc(c.title || "")}</div>
+    ${(c.paragraphs || []).map(p => `<div class="para">${esc(p)}</div>`).join("")}
+    <div class="highlight">${esc(c.highlight || "")}</div>
+    <div class="fit">${esc(c.fit || "")}</div>
+  </div>`;
+}
+document.getElementById("app").innerHTML = cardHTML(DATA.left || {}, "left") + cardHTML(DATA.right || {}, "right");
+</script>
+</body>
+</html>

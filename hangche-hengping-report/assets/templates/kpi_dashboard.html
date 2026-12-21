@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城区与高快NOA MPCI/MPI对比</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  body { font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1c1b2a; -webkit-font-smoothing: antialiased; }
+  .page { width: 1600px; padding: 34px 40px 40px; background: #ffffff; }
+  .section + .section { margin-top: 42px; }
+
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; }
+  .sec-title { font-size: 42px; font-weight: 800; letter-spacing: 0.5px; line-height: 1.15; color: #17162b; }
+  .sec-title small { font-size: 42px; font-weight: 800; margin-left: 10px; }
+  .sec-meta { text-align: right; line-height: 1.4; }
+  .sec-meta .m1 { font-size: 25px; font-weight: 700; color: #17162b; }
+  .sec-meta .m2 { font-size: 19px; color: #3d3c4e; margin-top: 2px; }
+
+  table.kpi { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #e9e7f0; }
+  table.kpi td { border: 1px solid #e9e7f0; vertical-align: middle; text-align: left; }
+  tr.row-head td { background: #f6f3fb; padding: 12px 26px 11px; }
+  tr.row-head td.lab { vertical-align: middle; }
+  .lab-main { font-size: 23px; font-weight: 700; color: #17162b; line-height: 1.3; }
+  .lab-sub { font-size: 18px; color: #6f6e80; line-height: 1.45; margin-top: 2px; }
+  .lab-note { font-size: 18px; color: #6f6e80; line-height: 1.45; }
+  .car-name { font-size: 28px; font-weight: 800; color: #17162b; line-height: 1.3; }
+  .car-sub { font-size: 18px; color: #6f6e80; line-height: 1.4; }
+
+  td.lab { background: #f7f6fb; padding: 11px 26px; }
+  td.metric { padding: 8px 26px 10px; background: #ffffff; }
+  .big { font-size: 62px; font-weight: 800; letter-spacing: 0.5px; line-height: 1.15; color: #17162b; }
+  .metric-sub { font-size: 19px; color: #55546a; margin-top: 2px; }
+
+  td.scene { padding: 13px 26px; background: #ffffff; font-size: 20px; color: #17162b; }
+  .scene-line { display: flex; align-items: baseline; gap: 12px; line-height: 1.6; }
+  .scene-line b { font-weight: 800; }
+
+  td.piecell { padding: 12px 26px 10px; background: #ffffff; }
+  .pie-wrap { display: flex; flex-direction: column; align-items: center; }
+  .pie-wrap svg { width: 192px; height: 192px; display: block; }
+  .legend { margin-top: 11px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; row-gap: 6px; width: 100%; max-width: 430px; }
+  .lg-item { display: flex; align-items: center; font-size: 17px; color: #232236; white-space: nowrap; }
+  .lg-item .dot { width: 11px; height: 11px; border-radius: 2px; margin-right: 7px; flex: none; }
+  .lg-item .nm { margin-right: 8px; }
+  .lg-item .ct { font-weight: 700; margin-right: 12px; }
+  .lg-item .pct { margin-left: auto; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+<script>
+const DATA = /*__DATA__*/null;
+
+const PIE_COLORS = { "紧急": "#E15759", "合规": "#E8B23A", "效率": "#1B9E8F", "错路": "#9AA3AE" };
+const PIE_ORDER = ["紧急", "合规", "效率", "错路"];
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function fmt1(v) { return Number(v).toFixed(1); }
+
+function pieSVG(cats) {
+  const total = PIE_ORDER.reduce((s, k) => s + (Number(cats[k]) || 0), 0);
+  const cx = 50, cy = 50, r = 49;
+  if (!total) {
+    return `<svg viewBox="0 0 100 100"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#E3E6EC"/></svg>`;
+  }
+  let start = -Math.PI / 2;
+  const paths = [];
+  for (const k of PIE_ORDER) {
+    const v = Number(cats[k]) || 0;
+    if (v <= 0) continue;
+    const ang = (v / total) * Math.PI * 2;
+    const end = start + ang;
+    if (v === total) {
+      paths.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${PIE_COLORS[k]}"/>`);
+    } else {
+      const x1 = cx + r * Math.cos(start), y1 = cy + r * Math.sin(start);
+      const x2 = cx + r * Math.cos(end), y2 = cy + r * Math.sin(end);
+      const large = ang > Math.PI ? 1 : 0;
+      paths.push(`<path d="M ${cx} ${cy} L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z" fill="${PIE_COLORS[k]}"/>`);
+    }
+    start = end;
+  }
+  return `<svg viewBox="0 0 100 100">${paths.join("")}</svg>`;
+}
+
+function legendHTML(cats) {
+  const total = PIE_ORDER.reduce((s, k) => s + (Number(cats[k]) || 0), 0);
+  return `<div class="legend">` + PIE_ORDER.map(k => {
+    const v = Number(cats[k]) || 0;
+    const pct = total ? (v / total * 100).toFixed(1) + "%" : "0.0%";
+    return `<div class="lg-item"><span class="dot" style="background:${PIE_COLORS[k]}"></span><span class="nm">${k}</span><span class="ct">${v}</span><span class="pct">${pct}</span></div>`;
+  }).join("") + `</div>`;
+}
+
+function renderSection(secg) {
+  const cars = secg.cars;
+  const totalEmer = cars.reduce((s, c) => s + (Number(c.emergency_count) || 0), 0);
+  const totalAll = cars.reduce((s, c) => s + (Number(c.total_count) || 0), 0);
+  const head = `
+    <div class="sec-head">
+      <div class="sec-title">${esc(secg.title)}</div>
+      <div class="sec-meta">
+        <div class="m1">单车里程 ${esc(secg.mileage_km)} km</div>
+        <div class="m2">两车合计：紧急 ${totalEmer} 次 / 所有 ${totalAll} 次</div>
+      </div>
+    </div>`;
+  const rowHead = `<tr class="row-head">
+      <td class="lab"><div class="lab-main">指标 / 车型</div><div class="lab-sub">方案商 / 软件版本</div></td>
+      ${cars.map(c => `<td class="car"><div class="car-name">${esc(c.name)}</div><div class="car-sub">${esc(c.vendor || "")}</div><div class="car-sub">${esc(c.version || "")}</div></td>`).join("")}
+    </tr>`;
+  const rowMPCI = `<tr>
+      <td class="lab"><div class="lab-main">MPCI</div><div class="lab-sub">紧急接管间隔里程</div><div class="lab-note">km/次 · 越大越好</div></td>
+      ${cars.map(c => `<td class="metric"><div class="big">${fmt1(c.mpci)}</div><div class="metric-sub">紧急接管 ${esc(c.emergency_count)} 次</div></td>`).join("")}
+    </tr>`;
+  const rowMPI = `<tr>
+      <td class="lab"><div class="lab-main">MPI</div><div class="lab-sub">所有接管间隔里程</div><div class="lab-note">km/次 · 越大越好</div></td>
+      ${cars.map(c => `<td class="metric"><div class="big">${fmt1(c.mpi)}</div><div class="metric-sub">所有接管 ${esc(c.total_count)} 次</div></td>`).join("")}
+    </tr>`;
+  const rowEmer = `<tr>
+      <td class="lab"><div class="lab-main">紧急接管构成</div><div class="lab-sub">按问题场景</div><div class="lab-note">单位：次</div></td>
+      ${cars.map(c => `<td class="scene">${(c.emergency_scenes || []).map(s => `<div class="scene-line"><span>${esc(s.scene)}</span><b>${esc(s.count)}</b></div>`).join("") || `<div class="scene-line">/</div>`}</td>`).join("")}
+    </tr>`;
+  const rowCats = `<tr>
+      <td class="lab"><div class="lab-main">所有接管构成</div><div class="lab-sub">四类次数及占比</div></td>
+      ${cars.map(c => `<td class="piecell"><div class="pie-wrap">${pieSVG(c.categories || {})}${legendHTML(c.categories || {})}</div></td>`).join("")}
+    </tr>`;
+  return `<div class="section">${head}<table class="kpi"><colgroup><col style="width:15.6%"><col style="width:42.2%"><col style="width:42.2%"></colgroup><tbody>${rowHead}${rowMPCI}${rowMPI}${rowEmer}${rowCats}</tbody></table></div>`;
+}
+
+document.getElementById("app").innerHTML = (DATA.sections || []).map(renderSection).join("");
+</script>
+</body>
+</html>
